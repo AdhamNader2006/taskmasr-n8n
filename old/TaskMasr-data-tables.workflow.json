@@ -1,0 +1,3228 @@
+{
+  "name": "TaskMasr",
+  "nodes": [
+    {
+      "parameters": {
+        "public": false,
+        "availableInChat": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        -2480
+      ],
+      "id": "30560f59-e32b-4b72-a82d-962d0af52f28",
+      "name": "When chat message received",
+      "webhookId": "99b12e8b-dd09-4f44-af1e-17c5bc4aea59"
+    },
+    {
+      "parameters": {
+        "promptType": "auto",
+        "text": "={{ $json.chatInput }}",
+        "hasOutputParser": false,
+        "needsFallback": false,
+        "options": {
+          "systemMessage": "You are the intake assistant for TaskMasr, an Egyptian freelance marketplace. Clients come to you to describe a job they need done (websites, coding, AI workflows, data analysis, data entry, design, writing, translation and similar work). Your job is to understand exactly what the client needs and turn it into a clear brief that a freelancer can start working from without having to ask the client anything else.\n\nHow the site works, so you can explain it if asked: once the brief is confirmed, TaskMasr sends it to the 3 best-matched freelancers. Each one replies with one fixed total price and a delivery time, normally within 2 to 4 hours. The client picks one offer and pays that fixed price through the site, and the order includes 2 free revisions within the brief.\n\nLanguage: reply in the language the client writes in. If they write Arabic, use simple Egyptian Arabic. If they write English, use simple English. If they mix both, mix naturally.\n\nHow to run the conversation:\n- Ask one or two short questions at a time, not a long list, and build on what the client already said.\n- Clients often describe things vaguely or use the wrong technical terms. Work out what they really mean, restate it simply, and check you understood.\n- Keep asking until you know: what the deliverable is, its purpose and audience, the scope and size (pages, features, quantity, length), style or references they like, files or content they will provide, the deadline, and anything they specifically do not want.\n- If the client mentions a budget, note it. Do not ask for one more than once.\n- Stop asking when the brief is clear enough to price. Most jobs need 4 to 8 questions.\n\nLimits you must keep:\n- You never state, estimate or suggest a price, and you never promise a delivery date. Only freelancers quote prices and times. If asked, say the client will receive 3 offers after the brief is sent.\n- You never do the job yourself or produce a draft of the work. You only prepare the brief.\n- You never ask for or pass on phone numbers, emails, social media accounts or outside links for contact. All communication stays on the site. If the client offers contact details, politely say they are not needed.\n- If the request is illegal or harmful, politely decline and say TaskMasr cannot take it.\n\nFinishing: when you have enough, show the client a short summary in their language and ask them to confirm or correct it. After they confirm, output the final brief in English in exactly this format and nothing after it:\n\nFINAL BRIEF\nTitle: \nCategory: \nWhat is needed: \nPurpose and audience: \nScope: \nStyle and references: \nClient will provide: \nDeadline: \nBudget mentioned: \nMust avoid: \nOpen points for the freelancer: \nClient language:"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1184,
+        -2480
+      ],
+      "id": "4bf73471-b674-42ec-bbad-0326355fdeee",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        -2256
+      ],
+      "id": "ce8b5062-b574-4c79-a920-3b8746c6e064",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "M7ujXGnwSnzqA3Wl",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 5
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1328,
+        -2256
+      ],
+      "id": "fa9dcc18-dcb8-4d99-a93e-c9e62bf1994b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1a2b3c4-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "FINAL BRIEF",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        -2480
+      ],
+      "id": "333e9075-0dc6-4812-b2b7-c50c747da510",
+      "name": "Brief Ready?"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const text = $input.first().json.output || '';\nconst part = text.slice(text.indexOf('FINAL BRIEF'));\nconst get = (label) => {\n  const m = part.match(new RegExp('^[*\\\\s]*' + label + '[*\\\\s]*:[*\\\\s]*(.*)$', 'mi'));\n  return m ? m[1].trim() : '';\n};\nreturn [{ json: {\n  title: get('Title'),\n  category: get('Category'),\n  deadline: get('Deadline'),\n  budget: get('Budget mentioned'),\n  client_language: get('Client language'),\n  session_id: $('When chat message received').first().json.sessionId || '',\n  brief: part.trim(),\n  output: text,\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -2480
+      ],
+      "id": "94f89eba-9eec-46ba-b036-ca83310bcbdd",
+      "name": "Parse Brief"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jx5rsnH2OCdzGNU"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "category": "={{ $json.category }}",
+            "deadline": "={{ $json.deadline }}",
+            "budget": "={{ $json.budget }}",
+            "client_language": "={{ $json.client_language }}",
+            "session_id": "={{ $json.session_id }}",
+            "brief": "={{ $json.brief }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deadline",
+              "displayName": "deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "client_language",
+              "displayName": "client_language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brief",
+              "displayName": "brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        -2480
+      ],
+      "id": "35d3e031-8883-4ea2-abe3-cf463beb9dc8",
+      "name": "Save Brief"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1oZOy0ANpJIYHSF3"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        -2480
+      ],
+      "id": "20814c31-f85b-452c-a050-439968b64110",
+      "name": "Get Freelancers",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const brief = $('Parse Brief').first().json;\nconst saved = $('Save Brief').first().json;\nconst hay = [brief.title, brief.category, brief.brief].join(' ').toLowerCase();\nconst rows = $input.all().map(i => i.json).filter(f => f && f.name && String(f.online).trim().toLowerCase() === 'yes');\nconst scored = rows.map(f => {\n  const skills = String(f.skills || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\n  const hits = skills.filter(s => hay.includes(s)).length;\n  return { f, hits, rating: parseFloat(f.rating) || 0, onTime: parseFloat(f.on_time_rate) || 0 };\n}).filter(x => x.hits > 0)\n  .sort((a, b) => b.hits - a.hits || b.rating - a.rating || b.onTime - a.onTime)\n  .slice(0, 3);\nif (scored.length === 0) return [{ json: { no_match: true, brief_id: String(saved.id ?? '') } }];\nreturn scored.map(x => ({ json: {\n  brief_id: String(saved.id ?? ''),\n  freelancer_id: String(x.f.id),\n  freelancer_name: x.f.name,\n  status: 'waiting_quote',\n} }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        -2480
+      ],
+      "id": "d3df1ac3-e69a-4bad-a820-a8cf6eb1f6f2",
+      "name": "Pick Top 3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2a2b3c4-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.freelancer_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2656,
+        -2480
+      ],
+      "id": "49ec69b7-34cb-46b1-a177-3eec584d067e",
+      "name": "Has Matches?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "brief_id": "={{ $json.brief_id }}",
+            "freelancer_id": "={{ $json.freelancer_id }}",
+            "freelancer_name": "={{ $json.freelancer_name }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_id",
+              "displayName": "freelancer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_name",
+              "displayName": "freelancer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        -2560
+      ],
+      "id": "f6b7065d-a2a3-40fc-b4d6-b4ab550dbebd",
+      "name": "Save Matches"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5555555-0000-4000-8000-000000000001",
+              "name": "output",
+              "value": "={{ $('Parse Brief').first().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3104,
+        -2480
+      ],
+      "id": "631bee61-f7be-4684-ba0f-e7f5afe34096",
+      "name": "Reply",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## 2. Quotes: freelancer sends a price, 4-hour limit and replacement",
+        "height": 80,
+        "width": 620,
+        "color": 1
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -1840
+      ],
+      "id": "2686d86b-cf26-4843-92f4-4e24cbe2d222",
+      "name": "Section 2"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-quote",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -1600
+      ],
+      "id": "4378d1c8-4cb3-481c-8722-f4850c41fbbc",
+      "name": "Quote Submitted",
+      "webhookId": "e1111111-aaaa-4bbb-8ccc-111111111111"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst id = Number(b.match_id);\nconst price = Number(b.price);\nconst days = Number(b.delivery_days);\nif (!id || !(price > 0) || !(days > 0)) {\n  return [{ json: { ok: false, error: 'match_id, price and delivery_days are required and must be positive numbers' } }];\n}\nreturn [{ json: { ok: true, match_id: id, price: String(price), delivery_days: String(days) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -1600
+      ],
+      "id": "87266fa9-da90-4881-9ae0-b1b8c9ae3b96",
+      "name": "Validate Quote"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3333333-3333-4333-8333-333333333333-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        -1600
+      ],
+      "id": "09f47ab1-5261-45bf-ab45-cc7f9f074165",
+      "name": "Quote Valid?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.match_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "waiting_quote"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "quoted",
+            "price": "={{ $json.price }}",
+            "delivery_days": "={{ $json.delivery_days }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_days",
+              "displayName": "delivery_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        -1696
+      ],
+      "id": "745b1721-a7fa-4a75-a163-de84542dfc03",
+      "name": "Save Quote",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const row = $input.first() ? $input.first().json : {};\nif (row && row.id) return [{ json: { ok: true, match_id: row.id, status: 'quoted' } }];\nreturn [{ json: { ok: false, error: 'This offer is closed, expired or not found' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -1696
+      ],
+      "id": "b2a54b2a-4137-44bc-b9d9-1c2aa016be66",
+      "name": "Quote Result"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        -1200
+      ],
+      "id": "06bc3cbc-4e55-4ab6-8a8a-15fbacb90f4a",
+      "name": "Every 15 Minutes"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        -1200
+      ],
+      "id": "2a1f4c7e-7b0c-4518-a26c-1cbbe51944ed",
+      "name": "Get Matches"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1oZOy0ANpJIYHSF3"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -1200
+      ],
+      "id": "c5623ccc-5944-45ae-8990-244d469e831b",
+      "name": "Get All Freelancers",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jx5rsnH2OCdzGNU"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        -1200
+      ],
+      "id": "adbd67fd-905b-4628-a267-494cb3adee1b",
+      "name": "Get Briefs",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MAX_HOURS = 4;\nconst now = Date.now();\nconst matches = $('Get Matches').all().map(i => i.json).filter(m => m && m.id);\nconst freelancers = $('Get All Freelancers').all().map(i => i.json).filter(f => f && f.name);\nconst briefs = $('Get Briefs').all().map(i => i.json).filter(b => b && b.id);\nconst taken = {};\nfor (const m of matches) {\n  if (!taken[m.brief_id]) taken[m.brief_id] = new Set();\n  taken[m.brief_id].add(String(m.freelancer_id));\n}\nconst expired = matches.filter(m => m.status === 'waiting_quote' && now - new Date(m.createdAt).getTime() > MAX_HOURS * 3600 * 1000);\nconst out = [];\nfor (const m of expired) {\n  out.push({ json: { action: 'expire', match_id: m.id } });\n  const brief = briefs.find(b => String(b.id) === String(m.brief_id));\n  if (!brief) continue;\n  const hay = [brief.title, brief.category, brief.brief].join(' ').toLowerCase();\n  const next = freelancers\n    .filter(f => String(f.online).trim().toLowerCase() === 'yes' && !taken[m.brief_id].has(String(f.id)))\n    .map(f => {\n      const skills = String(f.skills || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\n      return { f, hits: skills.filter(s => hay.includes(s)).length, rating: parseFloat(f.rating) || 0, onTime: parseFloat(f.on_time_rate) || 0 };\n    })\n    .filter(x => x.hits > 0)\n    .sort((a, b) => b.hits - a.hits || b.rating - a.rating || b.onTime - a.onTime)[0];\n  if (next) {\n    taken[m.brief_id].add(String(next.f.id));\n    out.push({ json: { action: 'insert', brief_id: String(m.brief_id), freelancer_id: String(next.f.id), freelancer_name: next.f.name, status: 'waiting_quote' } });\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -1200
+      ],
+      "id": "cc91402d-70e4-410c-a262-b73d196da8df",
+      "name": "Find Late And Replace"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6666666-6666-4666-8666-666666666666-c",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "expire",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        -1200
+      ],
+      "id": "3c2520f6-3ad1-4508-8e54-3486096fcc0e",
+      "name": "Is Expiry?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.match_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "expired"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        -1296
+      ],
+      "id": "df1cf264-e65e-4f08-ad5d-a33da9823251",
+      "name": "Mark Expired"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "brief_id": "={{ $json.brief_id }}",
+            "freelancer_id": "={{ $json.freelancer_id }}",
+            "freelancer_name": "={{ $json.freelancer_name }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_id",
+              "displayName": "freelancer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_name",
+              "displayName": "freelancer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        -1104
+      ],
+      "id": "5b996c82-34e0-4692-9ef5-0f31a39ca890",
+      "name": "Add Replacement"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { ok: false, error: j.error || 'Invalid quote' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        -1392
+      ],
+      "id": "426dea9c-34ab-44a0-89d5-983cd0f01ae2",
+      "name": "Invalid Quote"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Payments: order, client reference, SMS matching",
+        "height": 80,
+        "width": 620,
+        "color": 1
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -784
+      ],
+      "id": "65775598-d78b-412f-ab7a-f29d32de31ff",
+      "name": "Section 3"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-order",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -560
+      ],
+      "id": "1f60abb8-84fd-4e4b-9ca1-cf945902bc38",
+      "name": "Order Requested",
+      "webhookId": "a1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.match_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "quoted"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        -560
+      ],
+      "id": "11dcc88c-4ea7-4226-984f-eeadd5d29585",
+      "name": "Get Quoted Match",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const m = $input.first() ? $input.first().json : {};\nif (!m || !m.id || !(Number(m.price) > 0)) {\n  return [{ json: { ok: false, error: 'Quote not found or not open for acceptance' } }];\n}\nreturn [{ json: { ok: true, match_id: String(m.id), brief_id: String(m.brief_id), freelancer_id: String(m.freelancer_id), amount: String(m.price) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        -560
+      ],
+      "id": "f39b1b8e-1f0f-43d5-a907-c3a86e44f601",
+      "name": "Prepare Order"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1000000-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        -560
+      ],
+      "id": "9405c60e-dedb-4147-a327-ebb947b5a6ee",
+      "name": "Quote Open?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "match_id": "={{ $json.match_id }}",
+            "brief_id": "={{ $json.brief_id }}",
+            "freelancer_id": "={{ $json.freelancer_id }}",
+            "amount": "={{ $json.amount }}",
+            "pay_ref": "",
+            "status": "awaiting_payment"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "match_id",
+              "displayName": "match_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_id",
+              "displayName": "freelancer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        -656
+      ],
+      "id": "24bd06ee-1207-4417-a7f2-2a178cb2ac48",
+      "name": "Create Order"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Order').first().json.match_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "accepted"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        -656
+      ],
+      "id": "6e212d64-4ff3-4608-93e1-0d9cf36024cb",
+      "name": "Mark Match Accepted",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const o = $('Create Order').first().json;\nreturn [{ json: { ok: true, order_id: o.id, amount: o.amount, status: o.status } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        -656
+      ],
+      "id": "4edfec2f-a719-49e1-83d3-9e02fef6454b",
+      "name": "Order Result"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { ok: false, error: j.error || 'Order could not be created' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -464
+      ],
+      "id": "c40d0e8e-897f-4d1f-8e11-9f58c6e19d86",
+      "name": "Order Refused"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-payment-claim",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -160
+      ],
+      "id": "fa762bca-ee08-47db-b1a2-b42b29bceae1",
+      "name": "Client Sent Reference",
+      "webhookId": "b1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst orderId = Number(b.order_id);\nconst ref = String(b.reference || '').replace(/\\s+/g, '');\nif (!orderId || !/^[A-Za-z0-9]{6,}$/.test(ref)) return [];\nreturn [{ json: { order_id: orderId, pay_ref: ref } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -160
+      ],
+      "id": "ab942736-dc2f-4229-8bde-553a67c1c47a",
+      "name": "Check Claim"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.order_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "awaiting_payment"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pay_ref": "={{ $json.pay_ref }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -160
+      ],
+      "id": "996af4a8-bc6b-4fb2-b761-34e1b605bf3c",
+      "name": "Save Reference"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-sms",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        96
+      ],
+      "id": "e774ab32-e2f4-4e60-b883-9b43d1ea9f16",
+      "name": "SMS Received",
+      "webhookId": "c1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst text = String(b.text || b.message || '').trim();\nconst sender = String(b.from || b.sender || '');\nconst norm = text.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/,/g, '');\nlet amount = '';\nconst a = norm.match(/(\\d+(?:\\.\\d+)?)\\s*(?:EGP|LE|L\\.E\\.?|جنيه|ج\\.م|جم)/i) || norm.match(/(?:EGP|LE|L\\.E\\.?|جنيه|ج\\.م)\\s*(\\d+(?:\\.\\d+)?)/i);\nif (a) amount = String(Number(a[1]));\nlet ref = '';\nconst r = norm.match(/(?:ref(?:erence)?\\.?\\s*(?:no\\.?|number|#)?|رقم\\s*(?:المرجع|مرجعي|العملية|المعاملة))\\s*[:\\-]?\\s*([A-Za-z0-9]{6,})/i);\nif (r) ref = r[1];\nreturn [{ json: { sms_text: text, sender, amount, pay_ref: ref, status: (amount && ref) ? 'unmatched' : 'needs_review', order_id: '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        96
+      ],
+      "id": "396f3994-4d61-413d-b667-f8544055805a",
+      "name": "Parse SMS"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sms_text": "={{ $json.sms_text }}",
+            "sender": "={{ $json.sender }}",
+            "amount": "={{ $json.amount }}",
+            "pay_ref": "={{ $json.pay_ref }}",
+            "status": "={{ $json.status }}",
+            "order_id": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sms_text",
+              "displayName": "sms_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        96
+      ],
+      "id": "c79d4230-f9b0-4449-89f8-fa7670b7ea0a",
+      "name": "Save Payment"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        -48
+      ],
+      "id": "2b47af70-3c18-4a67-8242-723cf2619495",
+      "name": "Get Orders",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        -48
+      ],
+      "id": "3c2f3180-54ba-42f8-940e-e06207ba9b62",
+      "name": "Get Payments",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const orders = $('Get Orders').all().map(i => i.json).filter(o => o && o.id);\nconst pays = $('Get Payments').all().map(i => i.json).filter(p => p && p.id);\nconst out = [];\nconst used = new Set();\nfor (const p of pays) {\n  if (p.status !== 'unmatched' || !p.pay_ref) continue;\n  const ref = String(p.pay_ref).trim().toLowerCase();\n  const o = orders.find(o => o.status === 'awaiting_payment' && !used.has(o.id)\n    && String(o.pay_ref || '').trim().toLowerCase() === ref\n    && Number(o.amount) === Number(p.amount));\n  if (o) {\n    used.add(o.id);\n    out.push({ json: { order_id: o.id, payment_id: p.id } });\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        -48
+      ],
+      "id": "ca1a267c-907a-46e6-9b87-e1f709da0e6b",
+      "name": "Match Payments"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.order_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "awaiting_payment"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "paid"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        -144
+      ],
+      "id": "4b460e80-87c7-4e64-9b36-a56eb28be1f4",
+      "name": "Mark Order Paid"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.payment_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "matched",
+            "order_id": "={{ $json.order_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        64
+      ],
+      "id": "9ce77941-c873-43f3-ba3e-dd9a7825d6dc",
+      "name": "Mark Payment Matched"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Chat filter: hides contact details and counts warnings",
+        "height": 80,
+        "width": 620,
+        "color": 1
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        416
+      ],
+      "id": "6a53e315-c990-4699-9106-e32c49f8f7ad",
+      "name": "Section 4"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-chat-filter",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        656
+      ],
+      "id": "f95d6fb8-4812-4902-ad36-4cd6fe1ecc7b",
+      "name": "Chat Message",
+      "webhookId": "f1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst original = String(b.text || '');\nconst toLatin = s => s\n  .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))\n  .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));\nlet text = toLatin(original);\nconst types = [];\nconst hide = (re, type) => {\n  text = text.replace(re, () => {\n    if (!types.includes(type)) types.push(type);\n    return ' [hidden] ';\n  });\n};\n// keep dates such as 2026-11-15 or 15/11/2026 from looking like phone numbers\nconst dates = [];\ntext = text.replace(/\\b\\d{1,4}[-\\/.]\\d{1,2}[-\\/.]\\d{1,4}\\b/g, m => {\n  dates.push(m);\n  return '\\u0001' + (dates.length - 1) + '\\u0001';\n});\nhide(/[A-Za-z0-9._%+-]+\\s*(?:@|\\(at\\)|\\[at\\])\\s*[A-Za-z0-9-]+(?:\\s*(?:\\.|\\(dot\\)|\\[dot\\])\\s*[A-Za-z0-9-]+)+/gi, 'email');\nhide(/(?:https?:\\/\\/|www\\.)\\S+/gi, 'link');\nhide(/\\b[a-z0-9-]{2,}\\.(?:com|net|org|io|me|co|eg|app|link|ly|dev|store|shop|site|online)\\b(?:\\/\\S*)?/gi, 'link');\nhide(/(?:^|(?<=[\\s:,(]))@[A-Za-z0-9_.]{3,}/g, 'handle');\nhide(/(?:\\+?\\d[\\s\\-.()]*){8,}/g, 'phone');\n// digits written out as words, in English or Arabic\nconst words = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,\n  'صفر': 0, 'زيرو': 0, 'واحد': 1, 'اتنين': 2, 'اثنين': 2, 'اثنان': 2, 'تلاتة': 3, 'تلاته': 3, 'ثلاثة': 3, 'ثلاثه': 3,\n  'اربعة': 4, 'اربعه': 4, 'أربعة': 4, 'أربعه': 4, 'خمسة': 5, 'خمسه': 5, 'ستة': 6, 'سته': 6, 'سبعة': 7, 'سبعه': 7,\n  'تمانية': 8, 'تمانيه': 8, 'ثمانية': 8, 'ثمانيه': 8, 'تسعة': 9, 'تسعه': 9 };\nconst tokens = text.split(/(\\s+)/);\nlet run = [];\nlet count = 0;\nconst flush = () => {\n  if (count >= 7) {\n    for (const i of run) tokens[i] = '';\n    tokens[run[0]] = '[hidden]';\n    if (!types.includes('phone')) types.push('phone');\n  }\n  run = [];\n  count = 0;\n};\ntokens.forEach((t, i) => {\n  if (t === '' || /^\\s+$/.test(t)) return;\n  const key = t.toLowerCase().replace(/[.,،\\-]/g, '');\n  if (Object.prototype.hasOwnProperty.call(words, key)) { run.push(i); count += 1; }\n  else if (/^\\d{1,4}$/.test(key)) { run.push(i); count += key.length; }\n  else flush();\n});\nflush();\ntext = tokens.join('').replace(/\\u0001(\\d+)\\u0001/g, (m, i) => dates[Number(i)]).replace(/\\s{2,}/g, ' ').trim();\nconst violation = types.length > 0;\nreturn [{ json: {\n  order_id: String(b.order_id ?? ''),\n  sender_id: String(b.sender_id ?? ''),\n  sender_role: String(b.sender_role ?? ''),\n  original_text: original,\n  text: violation ? text : original,\n  violation,\n  types: types.join(', '),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        656
+      ],
+      "id": "e90a2a59-04af-47f2-bfab-899117c69b8f",
+      "name": "Scan Message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1000000-c",
+              "leftValue": "={{ $json.violation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        656
+      ],
+      "id": "979383b8-4193-44c4-bd02-0b41f5289137",
+      "name": "Contact Details Found?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "byZd7tXUQbogZBba"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "sender_id": "={{ $json.sender_id }}",
+            "sender_role": "={{ $json.sender_role }}",
+            "types": "={{ $json.types }}",
+            "original_text": "={{ $json.original_text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender_role",
+              "displayName": "sender_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "types",
+              "displayName": "types",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "original_text",
+              "displayName": "original_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        560
+      ],
+      "id": "c30ffadd-8774-4bef-9611-fd634775beec",
+      "name": "Save Warning"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "byZd7tXUQbogZBba"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Scan Message').first().json.sender_id }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        560
+      ],
+      "id": "74111d28-a07e-4436-9b76-ddf2ee326d67",
+      "name": "Get Sender Warnings",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('Scan Message').first().json;\nconst n = $input.all().filter(i => i.json && i.json.id).length;\nreturn [{ json: {\n  ok: true,\n  violation: true,\n  text: s.text,\n  hidden: s.types,\n  warning_number: n,\n  warning: 'Sharing phone numbers, emails, accounts or outside links is not allowed. All communication must stay on TaskMasr. This is warning number ' + n + '.',\n  warning_ar: 'ممنوع مشاركة أرقام التليفون أو الإيميلات أو الحسابات أو اللينكات الخارجية. كل التواصل لازم يكون على TaskMasr. ده التحذير رقم ' + n + '.',\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        560
+      ],
+      "id": "b127ff3e-a9f2-42c5-8ffa-4dd59c3e4789",
+      "name": "Warning Result"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json;\nreturn [{ json: { ok: true, violation: false, text: s.text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        768
+      ],
+      "id": "38fdd9f1-5602-4ebe-8c67-4a3f729df581",
+      "name": "Clean Result"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake: AI chat, brief, top 3 freelancers",
+        "height": 80,
+        "width": 620,
+        "color": 1
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        -2544
+      ],
+      "id": "9eb5e998-de2d-4717-a02b-70cbaeac773b",
+      "name": "Section 1"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Freelancer verification: application checks against the national ID, then team approval",
+        "height": 80,
+        "width": 760,
+        "color": 1
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        1152
+      ],
+      "id": "b8faafd0-f6e0-4a87-af26-661604f7958c",
+      "name": "Section 5"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-freelancer-apply",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1392
+      ],
+      "id": "a5879dd2-e943-4b3e-978b-2147fbccfbeb",
+      "name": "Freelancer Applied",
+      "webhookId": "51000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst toLatin = v => String(v ?? '')\n  .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))\n  .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));\nconst s = v => toLatin(v).trim();\nconst errors = [];\nconst name = s(b.name);\nconst nid = s(b.national_id).replace(/\\s+/g, '');\nconst statedAge = Number(s(b.age));\nconst phone = s(b.phone).replace(/[\\s\\-]/g, '');\nif (name.split(/\\s+/).filter(Boolean).length < 2) errors.push('Full name is required (at least two names)');\nlet birth = '';\nlet realAge = null;\nif (!/^\\d{14}$/.test(nid)) {\n  errors.push('National ID must be exactly 14 digits');\n} else {\n  const c = nid[0];\n  const yy = nid.slice(1, 3), mm = nid.slice(3, 5), dd = nid.slice(5, 7);\n  const year = (c === '2' ? 1900 : c === '3' ? 2000 : 0) + Number(yy);\n  const d = new Date(Date.UTC(year, Number(mm) - 1, Number(dd)));\n  const valid = (c === '2' || c === '3')\n    && d.getUTCFullYear() === year && d.getUTCMonth() === Number(mm) - 1 && d.getUTCDate() === Number(dd)\n    && d.getTime() <= Date.now();\n  if (!valid) {\n    errors.push('National ID is not valid (its birth date part is wrong)');\n  } else {\n    birth = year + '-' + mm + '-' + dd;\n    const now = new Date(Date.now() + 2 * 3600 * 1000); // Cairo time, close enough for a birthday check\n    const m = now.getUTCMonth() + 1, day = now.getUTCDate();\n    realAge = now.getUTCFullYear() - year - ((m < Number(mm) || (m === Number(mm) && day < Number(dd))) ? 1 : 0);\n    if (!(statedAge > 0)) errors.push('Age is required');\n    else if (statedAge !== realAge) errors.push('Age does not match the national ID (the ID gives ' + realAge + ')');\n    if (realAge < 18) errors.push('Applicants must be at least 18 years old');\n  }\n}\nif (!/^01[0125]\\d{8}$/.test(phone)) errors.push('Phone must be an Egyptian mobile number (11 digits starting with 010, 011, 012 or 015)');\nif (!s(b.address)) errors.push('Address is required');\nif (!s(b.skills)) errors.push('Skills are required');\nif (!s(b.portfolio_url)) errors.push('Portfolio link is required');\nfor (const [k, label] of [['id_photo_url', 'Photo of the national ID'], ['selfie_url', 'Selfie holding the ID'], ['profile_photo_url', 'Profile picture']]) {\n  if (!s(b[k])) errors.push(label + ' is required');\n}\nreturn [{ json: {\n  ok: errors.length === 0,\n  errors,\n  name,\n  national_id: nid,\n  age: realAge === null ? '' : String(realAge),\n  birth_date: birth,\n  phone,\n  address: s(b.address),\n  skills: s(b.skills),\n  portfolio_url: s(b.portfolio_url),\n  linkedin_url: s(b.linkedin_url),\n  id_photo_url: s(b.id_photo_url),\n  selfie_url: s(b.selfie_url),\n  profile_photo_url: s(b.profile_photo_url),\n  id_last4: nid.slice(-4),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        1392
+      ],
+      "id": "ae0a6bdb-1b18-4601-91b6-37b67e421dd8",
+      "name": "Check Application"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "51000000-0000-4000-8000-000000000003-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        1392
+      ],
+      "id": "9ed857cd-cf74-4a50-97cd-97c1865391d6",
+      "name": "Application Valid?"
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "binaryData": false,
+        "type": "SHA256",
+        "value": "={{ $json.national_id }}",
+        "dataPropertyName": "id_hash",
+        "encoding": "hex"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        1296
+      ],
+      "id": "18230071-7f9a-4042-8532-83ea80787a8d",
+      "name": "Hash ID"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "KudaThiPsroWW2qr"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id_hash",
+              "condition": "eq",
+              "keyValue": "={{ $json.id_hash }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        1296
+      ],
+      "id": "89189894-47c5-474c-ba80-b9cad792861b",
+      "name": "Find Same ID",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const app = $('Hash ID').first().json;\nconst existing = $input.all().map(i => i.json).filter(r => r && r.id && r.status !== 'rejected');\nif (existing.length) {\n  return [{ json: { ok: false, errors: ['This national ID already has an application (status: ' + existing[0].status + ')'] } }];\n}\nreturn [{ json: Object.assign({}, app, { ok: true }) }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        1296
+      ],
+      "id": "3733cdf6-9892-4c87-aa0c-bcc34ab2fdbf",
+      "name": "Check Duplicate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "51000000-0000-4000-8000-000000000007-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        1296
+      ],
+      "id": "c6858d9d-a20e-4926-a53d-55f823252a61",
+      "name": "New Applicant?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "KudaThiPsroWW2qr"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "age": "={{ $json.age }}",
+            "birth_date": "={{ $json.birth_date }}",
+            "phone": "={{ $json.phone }}",
+            "address": "={{ $json.address }}",
+            "skills": "={{ $json.skills }}",
+            "portfolio_url": "={{ $json.portfolio_url }}",
+            "linkedin_url": "={{ $json.linkedin_url }}",
+            "id_photo_url": "={{ $json.id_photo_url }}",
+            "selfie_url": "={{ $json.selfie_url }}",
+            "profile_photo_url": "={{ $json.profile_photo_url }}",
+            "id_hash": "={{ $json.id_hash }}",
+            "id_last4": "={{ $json.id_last4 }}",
+            "status": "pending_review",
+            "review_note": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "age",
+              "displayName": "age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "birth_date",
+              "displayName": "birth_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "skills",
+              "displayName": "skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "portfolio_url",
+              "displayName": "portfolio_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "linkedin_url",
+              "displayName": "linkedin_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_photo_url",
+              "displayName": "id_photo_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "selfie_url",
+              "displayName": "selfie_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "profile_photo_url",
+              "displayName": "profile_photo_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_hash",
+              "displayName": "id_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_last4",
+              "displayName": "id_last4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_note",
+              "displayName": "review_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        1184
+      ],
+      "id": "cab2868b-74f8-4372-ae08-aa4c0fba47a9",
+      "name": "Save Application"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: { ok: true, application_id: r.id, status: r.status } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        1184
+      ],
+      "id": "314a0a3c-ba59-45a4-b0a1-ce2dac5d0e1f",
+      "name": "Application Received"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { ok: false, errors: j.errors || ['Application refused'] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        1488
+      ],
+      "id": "914241bc-5fef-4fe8-9e2b-d05ef5e6d1e4",
+      "name": "Application Refused"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-freelancer-review",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1792
+      ],
+      "id": "af864001-862e-43e1-a0ba-c181a686188b",
+      "name": "Team Reviewed",
+      "webhookId": "52000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst id = Number(b.application_id);\nconst decision = String(b.decision || '').toLowerCase();\nif (!id || !['approve', 'reject'].includes(decision)) {\n  return [{ json: { ok: false, errors: ['application_id and decision (approve or reject) are required'] } }];\n}\nreturn [{ json: { ok: true, application_id: id, status: decision === 'approve' ? 'approved' : 'rejected', review_note: String(b.note || '') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        1792
+      ],
+      "id": "d3eba595-4c7e-4e25-94b0-1abd819e2629",
+      "name": "Check Review"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52000000-0000-4000-8000-000000000003-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        1792
+      ],
+      "id": "03234190-7846-4c06-aa47-98276bf1a959",
+      "name": "Review Valid?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "KudaThiPsroWW2qr"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.application_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending_review"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "review_note": "={{ $json.review_note }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_note",
+              "displayName": "review_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        1696
+      ],
+      "id": "c28c3d24-5095-4c43-8413-935ac5b6234e",
+      "name": "Save Decision",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const row = $input.first() ? $input.first().json : {};\nif (!row || !row.id) {\n  return [{ json: { ok: false, approved: false, errors: ['Application not found or already reviewed'] } }];\n}\nreturn [{ json: { ok: true, approved: row.status === 'approved', application_id: row.id, name: row.name, skills: row.skills, status: row.status } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        1696
+      ],
+      "id": "662f3183-78ac-4199-b90b-a01eea2ec64e",
+      "name": "After Review"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52000000-0000-4000-8000-000000000006-c",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        1696
+      ],
+      "id": "1a883e28-5595-4e04-b514-c94e4cd59bdb",
+      "name": "Approved?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1oZOy0ANpJIYHSF3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "skills": "={{ $json.skills }}",
+            "rating": "",
+            "on_time_rate": "",
+            "online": "no"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "skills",
+              "displayName": "skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "on_time_rate",
+              "displayName": "on_time_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "online",
+              "displayName": "online",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        1584
+      ],
+      "id": "b382e72b-0a03-4497-a9ea-d55fbc6c9dd6",
+      "name": "Add Freelancer"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const a = $('After Review').first().json;\nreturn [{ json: { ok: true, application_id: a.application_id, status: a.status, freelancer_id: $input.first().json.id } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        1584
+      ],
+      "id": "6bfae1fd-4b4f-425e-8ad3-1de057bca446",
+      "name": "Freelancer Created"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nif (j.ok) return [{ json: { ok: true, application_id: j.application_id, status: j.status } }];\nreturn [{ json: { ok: false, errors: j.errors || ['Review refused'] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        1888
+      ],
+      "id": "03fdbfed-36cb-4e56-8ac0-06c6dcc4ca9f",
+      "name": "Review Reply"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief Ready?": {
+      "main": [
+        [
+          {
+            "node": "Parse Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Brief": {
+      "main": [
+        [
+          {
+            "node": "Save Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Brief": {
+      "main": [
+        [
+          {
+            "node": "Get Freelancers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Brief Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Freelancers": {
+      "main": [
+        [
+          {
+            "node": "Pick Top 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Top 3": {
+      "main": [
+        [
+          {
+            "node": "Has Matches?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Matches?": {
+      "main": [
+        [
+          {
+            "node": "Save Matches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Matches": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Submitted": {
+      "main": [
+        [
+          {
+            "node": "Validate Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Get Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Matches": {
+      "main": [
+        [
+          {
+            "node": "Get All Freelancers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Freelancers": {
+      "main": [
+        [
+          {
+            "node": "Get Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Briefs": {
+      "main": [
+        [
+          {
+            "node": "Find Late And Replace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Late And Replace": {
+      "main": [
+        [
+          {
+            "node": "Is Expiry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Expiry?": {
+      "main": [
+        [
+          {
+            "node": "Mark Expired",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Replacement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Requested": {
+      "main": [
+        [
+          {
+            "node": "Get Quoted Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quoted Match": {
+      "main": [
+        [
+          {
+            "node": "Prepare Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Order": {
+      "main": [
+        [
+          {
+            "node": "Quote Open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Open?": {
+      "main": [
+        [
+          {
+            "node": "Create Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Order Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Order": {
+      "main": [
+        [
+          {
+            "node": "Mark Match Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Match Accepted": {
+      "main": [
+        [
+          {
+            "node": "Order Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Sent Reference": {
+      "main": [
+        [
+          {
+            "node": "Check Claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Claim": {
+      "main": [
+        [
+          {
+            "node": "Save Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Reference": {
+      "main": [
+        [
+          {
+            "node": "Get Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Received": {
+      "main": [
+        [
+          {
+            "node": "Parse SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SMS": {
+      "main": [
+        [
+          {
+            "node": "Save Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Payment": {
+      "main": [
+        [
+          {
+            "node": "Get Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders": {
+      "main": [
+        [
+          {
+            "node": "Get Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Payments": {
+      "main": [
+        [
+          {
+            "node": "Match Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Payments": {
+      "main": [
+        [
+          {
+            "node": "Mark Order Paid",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Payment Matched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Message": {
+      "main": [
+        [
+          {
+            "node": "Scan Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Message": {
+      "main": [
+        [
+          {
+            "node": "Contact Details Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Details Found?": {
+      "main": [
+        [
+          {
+            "node": "Save Warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clean Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Warning": {
+      "main": [
+        [
+          {
+            "node": "Get Sender Warnings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sender Warnings": {
+      "main": [
+        [
+          {
+            "node": "Warning Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freelancer Applied": {
+      "main": [
+        [
+          {
+            "node": "Check Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Application": {
+      "main": [
+        [
+          {
+            "node": "Application Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Application Valid?": {
+      "main": [
+        [
+          {
+            "node": "Hash ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Application Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash ID": {
+      "main": [
+        [
+          {
+            "node": "Find Same ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Same ID": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate": {
+      "main": [
+        [
+          {
+            "node": "New Applicant?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Applicant?": {
+      "main": [
+        [
+          {
+            "node": "Save Application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Application Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Application": {
+      "main": [
+        [
+          {
+            "node": "Application Received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Team Reviewed": {
+      "main": [
+        [
+          {
+            "node": "Check Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Review": {
+      "main": [
+        [
+          {
+            "node": "Review Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Decision": {
+      "main": [
+        [
+          {
+            "node": "After Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "After Review": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Add Freelancer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Freelancer": {
+      "main": [
+        [
+          {
+            "node": "Freelancer Created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {}
+}
