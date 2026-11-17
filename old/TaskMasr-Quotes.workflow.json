@@ -1,0 +1,582 @@
+{
+  "name": "TaskMasr - Quotes",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-quote",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        -176
+      ],
+      "id": "d68eba70-2344-4de2-afe4-64bf31281e5f",
+      "name": "Quote Submitted",
+      "webhookId": "e1111111-aaaa-4bbb-8ccc-111111111111"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst id = Number(b.match_id);\nconst price = Number(b.price);\nconst days = Number(b.delivery_days);\nif (!id || !(price > 0) || !(days > 0)) {\n  return [{ json: { ok: false, error: 'match_id, price and delivery_days are required and must be positive numbers' } }];\n}\nreturn [{ json: { ok: true, match_id: id, price: String(price), delivery_days: String(days) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        -176
+      ],
+      "id": "21e50ce0-f9b7-4951-9a37-d4ebfb31eb61",
+      "name": "Validate Quote"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3333333-3333-4333-8333-333333333333-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        -176
+      ],
+      "id": "ad8a865c-2e2b-4e6d-9ee1-44a3000cc4e6",
+      "name": "Quote Valid?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.match_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "waiting_quote"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "quoted",
+            "price": "={{ $json.price }}",
+            "delivery_days": "={{ $json.delivery_days }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_days",
+              "displayName": "delivery_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -272
+      ],
+      "id": "3799d2bc-fa6b-4768-80bd-e5bcd201125f",
+      "name": "Save Quote",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const row = $input.first() ? $input.first().json : {};\nif (row && row.id) return [{ json: { ok: true, match_id: row.id, status: 'quoted' } }];\nreturn [{ json: { ok: false, error: 'This offer is closed, expired or not found' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -272
+      ],
+      "id": "8dc60d05-9808-42fc-b204-9793eb469c7f",
+      "name": "Quote Result"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -608,
+        224
+      ],
+      "id": "789108ec-24dd-4a36-b873-ee37e1848f1b",
+      "name": "Every 15 Minutes"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        224
+      ],
+      "id": "1ee1c871-ba81-4049-9d0a-498637ae674c",
+      "name": "Get Matches"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1oZOy0ANpJIYHSF3"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        224
+      ],
+      "id": "f65da54d-e561-4b9f-8c2d-583c5696c720",
+      "name": "Get Freelancers",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jx5rsnH2OCdzGNU"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        64,
+        224
+      ],
+      "id": "fa36f2e8-6b72-41b5-a0e6-a6ef8cfa72e0",
+      "name": "Get Briefs",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MAX_HOURS = 4;\nconst now = Date.now();\nconst matches = $('Get Matches').all().map(i => i.json).filter(m => m && m.id);\nconst freelancers = $('Get Freelancers').all().map(i => i.json).filter(f => f && f.name);\nconst briefs = $('Get Briefs').all().map(i => i.json).filter(b => b && b.id);\nconst taken = {};\nfor (const m of matches) {\n  if (!taken[m.brief_id]) taken[m.brief_id] = new Set();\n  taken[m.brief_id].add(String(m.freelancer_id));\n}\nconst expired = matches.filter(m => m.status === 'waiting_quote' && now - new Date(m.createdAt).getTime() > MAX_HOURS * 3600 * 1000);\nconst out = [];\nfor (const m of expired) {\n  out.push({ json: { action: 'expire', match_id: m.id } });\n  const brief = briefs.find(b => String(b.id) === String(m.brief_id));\n  if (!brief) continue;\n  const hay = [brief.title, brief.category, brief.brief].join(' ').toLowerCase();\n  const next = freelancers\n    .filter(f => String(f.online).trim().toLowerCase() === 'yes' && !taken[m.brief_id].has(String(f.id)))\n    .map(f => {\n      const skills = String(f.skills || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\n      return { f, hits: skills.filter(s => hay.includes(s)).length, rating: parseFloat(f.rating) || 0, onTime: parseFloat(f.on_time_rate) || 0 };\n    })\n    .filter(x => x.hits > 0)\n    .sort((a, b) => b.hits - a.hits || b.rating - a.rating || b.onTime - a.onTime)[0];\n  if (next) {\n    taken[m.brief_id].add(String(next.f.id));\n    out.push({ json: { action: 'insert', brief_id: String(m.brief_id), freelancer_id: String(next.f.id), freelancer_name: next.f.name, status: 'waiting_quote' } });\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        224
+      ],
+      "id": "c9560c92-1912-4393-8afc-f5977ba6eae9",
+      "name": "Find Late And Replace"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6666666-6666-4666-8666-666666666666-c",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "expire",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        224
+      ],
+      "id": "f336efc5-0c69-45e4-91bc-a8f090a39974",
+      "name": "Is Expiry?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.match_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "expired"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        720,
+        128
+      ],
+      "id": "786aa528-9f59-479a-bbe2-0d33b9b53acc",
+      "name": "Mark Expired"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "brief_id": "={{ $json.brief_id }}",
+            "freelancer_id": "={{ $json.freelancer_id }}",
+            "freelancer_name": "={{ $json.freelancer_name }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_id",
+              "displayName": "freelancer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_name",
+              "displayName": "freelancer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        720,
+        320
+      ],
+      "id": "bddf919d-e8f1-4519-b819-88352e62aef4",
+      "name": "Add Replacement"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { ok: false, error: j.error || 'Invalid quote' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        32
+      ],
+      "id": "7f6eedbe-026b-45d2-a80c-25bedf6deaee",
+      "name": "Invalid Quote"
+    }
+  ],
+  "connections": {
+    "Quote Submitted": {
+      "main": [
+        [
+          {
+            "node": "Validate Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Get Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Matches": {
+      "main": [
+        [
+          {
+            "node": "Get Freelancers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Freelancers": {
+      "main": [
+        [
+          {
+            "node": "Get Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Briefs": {
+      "main": [
+        [
+          {
+            "node": "Find Late And Replace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Late And Replace": {
+      "main": [
+        [
+          {
+            "node": "Is Expiry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Expiry?": {
+      "main": [
+        [
+          {
+            "node": "Mark Expired",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Replacement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {}
+}
