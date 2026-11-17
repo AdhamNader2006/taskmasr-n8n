@@ -1,0 +1,291 @@
+{
+  "name": "TaskMasr - Chat Filter",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-chat-filter",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        0
+      ],
+      "id": "1082a8b7-477b-44b7-b9a2-6a3b796f18b9",
+      "name": "Chat Message",
+      "webhookId": "f1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst original = String(b.text || '');\nconst toLatin = s => s\n  .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))\n  .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));\nlet text = toLatin(original);\nconst types = [];\nconst hide = (re, type) => {\n  text = text.replace(re, () => {\n    if (!types.includes(type)) types.push(type);\n    return ' [hidden] ';\n  });\n};\n// keep dates such as 2026-11-15 or 15/11/2026 from looking like phone numbers\nconst dates = [];\ntext = text.replace(/\\b\\d{1,4}[-\\/.]\\d{1,2}[-\\/.]\\d{1,4}\\b/g, m => {\n  dates.push(m);\n  return '\\u0001' + (dates.length - 1) + '\\u0001';\n});\nhide(/[A-Za-z0-9._%+-]+\\s*(?:@|\\(at\\)|\\[at\\])\\s*[A-Za-z0-9-]+(?:\\s*(?:\\.|\\(dot\\)|\\[dot\\])\\s*[A-Za-z0-9-]+)+/gi, 'email');\nhide(/(?:https?:\\/\\/|www\\.)\\S+/gi, 'link');\nhide(/\\b[a-z0-9-]{2,}\\.(?:com|net|org|io|me|co|eg|app|link|ly|dev|store|shop|site|online)\\b(?:\\/\\S*)?/gi, 'link');\nhide(/(?:^|(?<=[\\s:,(]))@[A-Za-z0-9_.]{3,}/g, 'handle');\nhide(/(?:\\+?\\d[\\s\\-.()]*){8,}/g, 'phone');\n// digits written out as words, in English or Arabic\nconst words = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,\n  'صفر': 0, 'زيرو': 0, 'واحد': 1, 'اتنين': 2, 'اثنين': 2, 'اثنان': 2, 'تلاتة': 3, 'تلاته': 3, 'ثلاثة': 3, 'ثلاثه': 3,\n  'اربعة': 4, 'اربعه': 4, 'أربعة': 4, 'أربعه': 4, 'خمسة': 5, 'خمسه': 5, 'ستة': 6, 'سته': 6, 'سبعة': 7, 'سبعه': 7,\n  'تمانية': 8, 'تمانيه': 8, 'ثمانية': 8, 'ثمانيه': 8, 'تسعة': 9, 'تسعه': 9 };\nconst tokens = text.split(/(\\s+)/);\nlet run = [];\nlet count = 0;\nconst flush = () => {\n  if (count >= 7) {\n    for (const i of run) tokens[i] = '';\n    tokens[run[0]] = '[hidden]';\n    if (!types.includes('phone')) types.push('phone');\n  }\n  run = [];\n  count = 0;\n};\ntokens.forEach((t, i) => {\n  if (t === '' || /^\\s+$/.test(t)) return;\n  const key = t.toLowerCase().replace(/[.,،\\-]/g, '');\n  if (Object.prototype.hasOwnProperty.call(words, key)) { run.push(i); count += 1; }\n  else if (/^\\d{1,4}$/.test(key)) { run.push(i); count += key.length; }\n  else flush();\n});\nflush();\ntext = tokens.join('').replace(/\\u0001(\\d+)\\u0001/g, (m, i) => dates[Number(i)]).replace(/\\s{2,}/g, ' ').trim();\nconst violation = types.length > 0;\nreturn [{ json: {\n  order_id: String(b.order_id ?? ''),\n  sender_id: String(b.sender_id ?? ''),\n  sender_role: String(b.sender_role ?? ''),\n  original_text: original,\n  text: violation ? text : original,\n  violation,\n  types: types.join(', '),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "bf79313e-b85b-4ee6-931e-eda6929ff809",
+      "name": "Scan Message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1000000-c",
+              "leftValue": "={{ $json.violation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "ce43b226-ec4a-4361-9811-68c6d5b25c43",
+      "name": "Contact Details Found?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "byZd7tXUQbogZBba"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "sender_id": "={{ $json.sender_id }}",
+            "sender_role": "={{ $json.sender_role }}",
+            "types": "={{ $json.types }}",
+            "original_text": "={{ $json.original_text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender_role",
+              "displayName": "sender_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "types",
+              "displayName": "types",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "original_text",
+              "displayName": "original_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -96
+      ],
+      "id": "a9eb3633-936a-4961-a56e-87161e5767b7",
+      "name": "Save Warning"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "byZd7tXUQbogZBba"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Scan Message').first().json.sender_id }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        336,
+        -96
+      ],
+      "id": "6cb6ed17-db01-4994-b5c4-61799b48620b",
+      "name": "Get Sender Warnings",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('Scan Message').first().json;\nconst n = $input.all().filter(i => i.json && i.json.id).length;\nreturn [{ json: {\n  ok: true,\n  violation: true,\n  text: s.text,\n  hidden: s.types,\n  warning_number: n,\n  warning: 'Sharing phone numbers, emails, accounts or outside links is not allowed. All communication must stay on TaskMasr. This is warning number ' + n + '.',\n  warning_ar: 'ممنوع مشاركة أرقام التليفون أو الإيميلات أو الحسابات أو اللينكات الخارجية. كل التواصل لازم يكون على TaskMasr. ده التحذير رقم ' + n + '.',\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -96
+      ],
+      "id": "baf5d612-612d-4b63-8178-9cdfd325f5f0",
+      "name": "Warning Result"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json;\nreturn [{ json: { ok: true, violation: false, text: s.text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        112
+      ],
+      "id": "028227a6-95bd-4c73-b65a-18d34fae2f0c",
+      "name": "Clean Result"
+    }
+  ],
+  "connections": {
+    "Chat Message": {
+      "main": [
+        [
+          {
+            "node": "Scan Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Message": {
+      "main": [
+        [
+          {
+            "node": "Contact Details Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Details Found?": {
+      "main": [
+        [
+          {
+            "node": "Save Warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clean Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Warning": {
+      "main": [
+        [
+          {
+            "node": "Get Sender Warnings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sender Warnings": {
+      "main": [
+        [
+          {
+            "node": "Warning Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {}
+}
