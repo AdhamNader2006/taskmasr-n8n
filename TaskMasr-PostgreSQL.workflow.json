@@ -277,7 +277,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-quote",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -287,7 +288,13 @@
       ],
       "id": "9f603a45-3b2c-4d05-a55d-245b15ca4c2f",
       "name": "Quote Submitted",
-      "webhookId": "e1111111-aaaa-4bbb-8ccc-111111111111"
+      "webhookId": "e1111111-aaaa-4bbb-8ccc-111111111111",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -585,7 +592,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-order",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -595,7 +603,13 @@
       ],
       "id": "84502777-9e52-4274-b218-48d822e725b3",
       "name": "Order Requested",
-      "webhookId": "a1000000-0000-4000-8000-000000000001"
+      "webhookId": "a1000000-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -746,7 +760,8 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "taskmasr-payment-claim",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -756,7 +771,13 @@
       ],
       "id": "b3e3ce55-a718-4a18-8de1-76f666485fec",
       "name": "Client Sent Reference",
-      "webhookId": "b1000000-0000-4000-8000-000000000001"
+      "webhookId": "b1000000-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -798,7 +819,8 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "taskmasr-sms",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -808,7 +830,13 @@
       ],
       "id": "ccddb971-259f-4983-a226-1c3aca01125f",
       "name": "SMS Received",
-      "webhookId": "c1000000-0000-4000-8000-000000000001"
+      "webhookId": "c1000000-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -971,7 +999,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-chat-filter",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -981,7 +1010,13 @@
       ],
       "id": "84551d0d-0650-4b5d-848a-5e5825faf987",
       "name": "Chat Message",
-      "webhookId": "f1000000-0000-4000-8000-000000000001"
+      "webhookId": "f1000000-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -1185,7 +1220,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-test-data",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -1195,7 +1231,13 @@
       ],
       "id": "b19d200c-f63c-48c9-a296-17307d47e5a5",
       "name": "Load Test Data (testing only)",
-      "webhookId": "00000000-0000-4000-8000-0000000000b1"
+      "webhookId": "00000000-0000-4000-8000-0000000000b1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -1223,7 +1265,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-freelancer-apply",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "b508d9f2-7176-4a90-9061-9c419bd2e035",
       "name": "Freelancer Applied",
@@ -1233,7 +1276,13 @@
         -608,
         4336
       ],
-      "webhookId": "fde80115-23ba-4341-9ac7-7c06196ec72a"
+      "webhookId": "fde80115-23ba-4341-9ac7-7c06196ec72a",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -1527,7 +1576,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-email-verify",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "fb38a10a-7aca-4b2e-bae7-a9d1d57092db",
       "name": "Email Code Entered",
@@ -1537,7 +1587,13 @@
         -608,
         4640
       ],
-      "webhookId": "5f3eaf50-6a88-4dfd-acc9-20281ba6c797"
+      "webhookId": "5f3eaf50-6a88-4dfd-acc9-20281ba6c797",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -1581,7 +1637,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-freelancer-review",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "2367dc4d-75f7-492b-ab96-0f8cc04b5cc1",
       "name": "Team Reviewed",
@@ -1591,7 +1648,13 @@
         -608,
         4944
       ],
-      "webhookId": "c2959871-4f91-4b23-bbb8-1441e2f22070"
+      "webhookId": "c2959871-4f91-4b23-bbb8-1441e2f22070",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -1837,7 +1900,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-client-signup",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "5081c53b-3951-4785-aa19-b7198f356e48",
       "name": "Client Signed Up",
@@ -1847,7 +1911,13 @@
         -608,
         5360
       ],
-      "webhookId": "392223ae-4de5-45ea-8193-fd76aa51421b"
+      "webhookId": "392223ae-4de5-45ea-8193-fd76aa51421b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2020,7 +2090,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-client-verify",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "06dc39d3-3b3a-4838-8b84-f5ab98abf18d",
       "name": "Client Code Entered",
@@ -2030,7 +2101,13 @@
         -608,
         5680
       ],
-      "webhookId": "def8ecf8-53a6-4ec2-ba7f-75f9c4efdee0"
+      "webhookId": "def8ecf8-53a6-4ec2-ba7f-75f9c4efdee0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2113,7 +2190,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-support",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "acdeb95f-5313-49a2-870a-1e0c8777b2e9",
       "name": "Support Message",
@@ -2123,7 +2201,13 @@
         -608,
         6200
       ],
-      "webhookId": "2ce48633-e333-441a-bb05-d09f1c43093b"
+      "webhookId": "2ce48633-e333-441a-bb05-d09f1c43093b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2398,7 +2482,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-setup",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2408,14 +2493,21 @@
       ],
       "id": "7f887552-9ebb-48a9-899a-4786db9aebef",
       "name": "Set Up Database (from site)",
-      "webhookId": "76f92a79-162f-44e6-baac-0e3ef561ca6f"
+      "webhookId": "76f92a79-162f-44e6-baac-0e3ef561ca6f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "taskmasr-intake",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2425,7 +2517,13 @@
       ],
       "id": "6e0a56ab-9af3-4d1e-8cd9-22668a74fd08",
       "name": "Intake Message",
-      "webhookId": "6fb7c8ce-ab7b-40ab-b111-b4e200e0d2f4"
+      "webhookId": "6fb7c8ce-ab7b-40ab-b111-b4e200e0d2f4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2568,7 +2666,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-login-request",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2578,7 +2677,13 @@
       ],
       "id": "fd0e10e1-c9d7-499f-a7ee-8c01123e11e6",
       "name": "Login Requested",
-      "webhookId": "85390105-30f7-4052-a061-e430e417756d"
+      "webhookId": "85390105-30f7-4052-a061-e430e417756d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2678,7 +2783,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-login-verify",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2688,7 +2794,13 @@
       ],
       "id": "b5f61352-0cbb-49ce-8f7c-5782bb9e5be3",
       "name": "Login Code Entered",
-      "webhookId": "49772ef8-51c1-4b1b-9614-067d59b1ee80"
+      "webhookId": "49772ef8-51c1-4b1b-9614-067d59b1ee80",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2732,7 +2844,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-freelancer-status",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2742,7 +2855,13 @@
       ],
       "id": "4a554477-6233-412b-8276-7e1905f0fe23",
       "name": "Freelancer Status Changed",
-      "webhookId": "4aedb727-45fc-46e2-a40a-d6f633a41571"
+      "webhookId": "4aedb727-45fc-46e2-a40a-d6f633a41571",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2801,7 +2920,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-deliver",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2811,7 +2931,13 @@
       ],
       "id": "fa578890-b1f6-4901-a857-4f498b131882",
       "name": "Work Delivered",
-      "webhookId": "482c9cff-19a6-433b-97f8-13f44aa983c9"
+      "webhookId": "482c9cff-19a6-433b-97f8-13f44aa983c9",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2855,7 +2981,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-revision",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2865,7 +2992,13 @@
       ],
       "id": "c37fbe19-7aac-454a-ac57-321591fbb744",
       "name": "Revision Requested",
-      "webhookId": "8259a17e-f8d0-4783-b29d-47f1ecf7a242"
+      "webhookId": "8259a17e-f8d0-4783-b29d-47f1ecf7a242",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -2909,7 +3042,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-complete",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -2919,7 +3053,13 @@
       ],
       "id": "d05a7ee0-47cc-4174-9ed3-737d3f461554",
       "name": "Order Approved",
-      "webhookId": "4a455f70-391f-4b44-bee8-448b0fba2dbb"
+      "webhookId": "4a455f70-391f-4b44-bee8-448b0fba2dbb",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -3002,7 +3142,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-payment-confirm",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -3012,7 +3153,13 @@
       ],
       "id": "179c0786-50bc-42ad-a523-77b8d35d9a2d",
       "name": "Team Confirmed Payment",
-      "webhookId": "83cddb54-1d38-4efb-9a82-33a01b40df4d"
+      "webhookId": "83cddb54-1d38-4efb-9a82-33a01b40df4d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -3056,7 +3203,8 @@
         "httpMethod": "POST",
         "path": "taskmasr-payout-sent",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -3066,7 +3214,13 @@
       ],
       "id": "5c785d99-193f-4a9e-b4c3-84ab462c6d97",
       "name": "Payout Sent",
-      "webhookId": "b735a5d1-798d-4540-84e2-a5309949a627"
+      "webhookId": "b735a5d1-798d-4540-84e2-a5309949a627",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6vlK4Z9Av3lXyeys",
+          "name": "TaskMasr Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {
