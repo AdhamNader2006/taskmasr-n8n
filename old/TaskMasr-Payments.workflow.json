@@ -1,0 +1,879 @@
+{
+  "name": "TaskMasr - Payments",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-order",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        -176
+      ],
+      "id": "6f66fd26-5c93-42e4-a65d-1c740ce56619",
+      "name": "Order Requested",
+      "webhookId": "a1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.match_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "quoted"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -176
+      ],
+      "id": "102c1ad9-41be-4d2a-90b5-269ecc970ff6",
+      "name": "Get Quoted Match",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const m = $input.first() ? $input.first().json : {};\nif (!m || !m.id || !(Number(m.price) > 0)) {\n  return [{ json: { ok: false, error: 'Quote not found or not open for acceptance' } }];\n}\nreturn [{ json: { ok: true, match_id: String(m.id), brief_id: String(m.brief_id), freelancer_id: String(m.freelancer_id), amount: String(m.price) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -176
+      ],
+      "id": "46477591-54d4-4c0b-ade8-00f256ee8d8b",
+      "name": "Prepare Order"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1000000-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        -176
+      ],
+      "id": "b8a0bba5-6a50-49ea-b9c2-17e9469575e2",
+      "name": "Quote Open?"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "match_id": "={{ $json.match_id }}",
+            "brief_id": "={{ $json.brief_id }}",
+            "freelancer_id": "={{ $json.freelancer_id }}",
+            "amount": "={{ $json.amount }}",
+            "pay_ref": "",
+            "status": "awaiting_payment"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "match_id",
+              "displayName": "match_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "freelancer_id",
+              "displayName": "freelancer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        272,
+        -272
+      ],
+      "id": "5f2387eb-f8a2-433a-bee7-665127356a02",
+      "name": "Create Order"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AGBsNGiq1LeuhUR4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Order').first().json.match_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "accepted"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        496,
+        -272
+      ],
+      "id": "d007740c-bd54-4d98-badf-7e976c0c051b",
+      "name": "Mark Match Accepted",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const o = $('Create Order').first().json;\nreturn [{ json: { ok: true, order_id: o.id, amount: o.amount, status: o.status } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -272
+      ],
+      "id": "e4941580-5b94-4989-9415-abfc54df53b2",
+      "name": "Order Result"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { ok: false, error: j.error || 'Order could not be created' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -80
+      ],
+      "id": "216f9d3b-edad-4d1e-b626-640262f38caa",
+      "name": "Order Refused"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-payment-claim",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        224
+      ],
+      "id": "501d3397-2f6e-49f3-8c5e-7454564f5cc9",
+      "name": "Client Sent Reference",
+      "webhookId": "b1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst orderId = Number(b.order_id);\nconst ref = String(b.reference || '').replace(/\\s+/g, '');\nif (!orderId || !/^[A-Za-z0-9]{6,}$/.test(ref)) return [];\nreturn [{ json: { order_id: orderId, pay_ref: ref } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        224
+      ],
+      "id": "35e89f9a-0cad-46f7-a87c-1e06b63aae9d",
+      "name": "Check Claim"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.order_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "awaiting_payment"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pay_ref": "={{ $json.pay_ref }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        224
+      ],
+      "id": "254afe44-b31d-4e7a-be91-1c9dbfe3ecd9",
+      "name": "Save Reference"
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "taskmasr-sms",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        480
+      ],
+      "id": "fda74e1f-d531-4036-94bd-010ac36b21db",
+      "name": "SMS Received",
+      "webhookId": "c1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const b = $input.first().json.body || {};\nconst text = String(b.text || b.message || '').trim();\nconst sender = String(b.from || b.sender || '');\nconst norm = text.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/,/g, '');\nlet amount = '';\nconst a = norm.match(/(\\d+(?:\\.\\d+)?)\\s*(?:EGP|LE|L\\.E\\.?|جنيه|ج\\.م|جم)/i) || norm.match(/(?:EGP|LE|L\\.E\\.?|جنيه|ج\\.م)\\s*(\\d+(?:\\.\\d+)?)/i);\nif (a) amount = String(Number(a[1]));\nlet ref = '';\nconst r = norm.match(/(?:ref(?:erence)?\\.?\\s*(?:no\\.?|number|#)?|رقم\\s*(?:المرجع|مرجعي|العملية|المعاملة))\\s*[:\\-]?\\s*([A-Za-z0-9]{6,})/i);\nif (r) ref = r[1];\nreturn [{ json: { sms_text: text, sender, amount, pay_ref: ref, status: (amount && ref) ? 'unmatched' : 'needs_review', order_id: '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        480
+      ],
+      "id": "4ee80ece-bbd6-440e-9c9d-2c5f24745996",
+      "name": "Parse SMS"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sms_text": "={{ $json.sms_text }}",
+            "sender": "={{ $json.sender }}",
+            "amount": "={{ $json.amount }}",
+            "pay_ref": "={{ $json.pay_ref }}",
+            "status": "={{ $json.status }}",
+            "order_id": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sms_text",
+              "displayName": "sms_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pay_ref",
+              "displayName": "pay_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        480
+      ],
+      "id": "adba727e-dec3-4fa1-b43a-034460be9ce9",
+      "name": "Save Payment"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        96,
+        336
+      ],
+      "id": "88f1a054-8b96-4e80-b3f8-796831943c0e",
+      "name": "Get Orders",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "matchType": "anyCondition",
+        "filters": {},
+        "returnAll": true,
+        "orderBy": false
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        320,
+        336
+      ],
+      "id": "54e54e85-8886-4ee6-afd5-49bb75d94a3a",
+      "name": "Get Payments",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const orders = $('Get Orders').all().map(i => i.json).filter(o => o && o.id);\nconst pays = $('Get Payments').all().map(i => i.json).filter(p => p && p.id);\nconst out = [];\nconst used = new Set();\nfor (const p of pays) {\n  if (p.status !== 'unmatched' || !p.pay_ref) continue;\n  const ref = String(p.pay_ref).trim().toLowerCase();\n  const o = orders.find(o => o.status === 'awaiting_payment' && !used.has(o.id)\n    && String(o.pay_ref || '').trim().toLowerCase() === ref\n    && Number(o.amount) === Number(p.amount));\n  if (o) {\n    used.add(o.id);\n    out.push({ json: { order_id: o.id, payment_id: p.id } });\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        336
+      ],
+      "id": "4a80dcac-8009-4827-ba3a-7af767a97ec5",
+      "name": "Match Payments"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gvFQ4IclVVpP5pk9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.order_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "awaiting_payment"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "paid"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        752,
+        240
+      ],
+      "id": "583b8df7-6652-40c8-8c6d-8dcb81ded8a1",
+      "name": "Mark Order Paid"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Due2jiSMDt6c37XX"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.payment_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "matched",
+            "order_id": "={{ $json.order_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        752,
+        448
+      ],
+      "id": "616485f7-c022-4142-bbe8-b159ac8289e5",
+      "name": "Mark Payment Matched"
+    }
+  ],
+  "connections": {
+    "Order Requested": {
+      "main": [
+        [
+          {
+            "node": "Get Quoted Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quoted Match": {
+      "main": [
+        [
+          {
+            "node": "Prepare Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Order": {
+      "main": [
+        [
+          {
+            "node": "Quote Open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Open?": {
+      "main": [
+        [
+          {
+            "node": "Create Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Order Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Order": {
+      "main": [
+        [
+          {
+            "node": "Mark Match Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Match Accepted": {
+      "main": [
+        [
+          {
+            "node": "Order Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Sent Reference": {
+      "main": [
+        [
+          {
+            "node": "Check Claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Claim": {
+      "main": [
+        [
+          {
+            "node": "Save Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Reference": {
+      "main": [
+        [
+          {
+            "node": "Get Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Received": {
+      "main": [
+        [
+          {
+            "node": "Parse SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SMS": {
+      "main": [
+        [
+          {
+            "node": "Save Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Payment": {
+      "main": [
+        [
+          {
+            "node": "Get Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders": {
+      "main": [
+        [
+          {
+            "node": "Get Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Payments": {
+      "main": [
+        [
+          {
+            "node": "Match Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Payments": {
+      "main": [
+        [
+          {
+            "node": "Mark Order Paid",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Payment Matched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {}
+}
