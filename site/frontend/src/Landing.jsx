@@ -21,7 +21,7 @@ export default function Landing({ start, signIn }) {
     <>
       <section className="hero">
         <div>
-          <h1>Describe the job. Get three fixed prices.</h1>
+          <h1>Describe the job. Get three offers to compare.</h1>
           <p className="lead">
             Tell the TaskMasr assistant what you need, in Arabic or English. It writes a clear brief and sends it to
             the three best-matched freelancers. Each one answers with one total price and a delivery time.
@@ -39,7 +39,7 @@ export default function Landing({ start, signIn }) {
           </form>
           <ul className="promises">
             <li><Tag tone="blue">Verified freelancers</Tag></li>
-            <li><Tag tone="green">One fixed price</Tag></li>
+            <li><Tag tone="green">Price agreed before work starts</Tag></li>
             <li><Tag tone="amber">Two free revisions</Tag></li>
           </ul>
         </div>
@@ -91,14 +91,14 @@ export default function Landing({ start, signIn }) {
       <section className="band">
         <div>
           <h2>Freelancer?</h2>
-          <p>Quote one fixed price for each job you are matched with. Payouts go to your wallet or InstaPay twice a week.</p>
+          <p>Set your own price for each job you are matched with. Payouts go to your wallet or InstaPay twice a week.</p>
         </div>
         <button className="btn light" onClick={signIn}>Sign in as a freelancer</button>
       </section>
 
       <footer className="foot">
         <Logo height={24} />
-        <span>Freelance work in Egypt, at a fixed price.</span>
+        <span>Freelance work in Egypt. Every freelancer sets their own price.</span>
       </footer>
     </>
   );
