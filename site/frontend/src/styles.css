@@ -1,0 +1,171 @@
+/* Colours come from Egyptian street signs (enamel blue, white lettering)
+   and Alexandria taxis (yellow). */
+:root {
+  --blue: #14387f;
+  --yellow: #f7c600;
+  --ink: #121a2b;
+  --slate: #5b6578;
+  --line: #d9deea;
+  --wash: #f3f5f9;
+  --note: #fff7cc;
+  --red: #b3261e;
+  --edge: clamp(1rem, 4vw, 3rem);
+}
+
+* { box-sizing: border-box; }
+html { font-size: 17px; }
+body {
+  margin: 0;
+  font-family: 'Readex Pro', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  font-weight: 300;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #fff;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.15; }
+p { margin: 0.6rem 0 0; }
+strong { font-weight: 600; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* Header and the street-sign wordmark */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem var(--edge);
+  border-bottom: 1px solid var(--line);
+}
+.plate {
+  display: grid;
+  text-align: center;
+  line-height: 1.2;
+  padding: 0.45rem 1rem 0.4rem;
+  color: #fff;
+  background: var(--blue);
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 3px var(--blue), inset 0 0 0 4.5px #fff;
+  cursor: pointer;
+}
+.plate span:first-child { font-size: 1.05rem; font-weight: 600; }
+.plate span:last-child { font-size: 0.7rem; font-weight: 400; letter-spacing: 0.05em; }
+
+/* Buttons */
+.primary, .secondary {
+  justify-self: start;
+  padding: 0.7rem 1.4rem;
+  font-weight: 600;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.primary { color: var(--ink); background: var(--yellow); border: 0; }
+.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.secondary { margin-top: 0.9rem; color: var(--blue); background: #fff; border: 1.5px solid var(--blue); }
+.link {
+  padding: 0.4rem 0.6rem;
+  font-weight: 400;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Fields */
+textarea, input[type='text'], input[type='email'], input[type='tel'] {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 0.6rem;
+}
+textarea { resize: vertical; }
+.field { display: grid; gap: 0.3rem; margin-top: 1rem; }
+.field span, .roles legend { font-size: 0.92rem; font-weight: 400; }
+.roles { display: flex; gap: 1.25rem; margin: 1rem 0 0; padding: 0; border: 0; }
+.roles legend { padding: 0; margin-bottom: 0.3rem; }
+.roles label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.roles input { accent-color: var(--blue); }
+.code { font-size: 1.6rem; font-weight: 600; letter-spacing: 0.35em; text-align: center; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1.25rem; }
+.error { color: var(--red); font-weight: 400; }
+.note {
+  padding: 0.6rem 0.8rem;
+  background: var(--note);
+  border-inline-start: 4px solid var(--yellow);
+  border-radius: 0.4rem;
+}
+.empty, .meta { color: var(--slate); }
+
+/* First page */
+.landing { max-width: 46rem; padding: clamp(2rem, 7vw, 5rem) var(--edge); }
+.landing h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); letter-spacing: -0.02em; }
+.lead { max-width: 38rem; margin-top: 1.1rem; font-size: 1.1rem; color: var(--slate); }
+.starter { display: grid; gap: 0.75rem; margin-top: 2rem; padding: 1.25rem; background: var(--wash); border-radius: 0.9rem; }
+.starter label { font-weight: 600; }
+.steps { display: grid; gap: 1rem; margin: 3rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.8rem; align-items: start; counter-increment: step; }
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--blue);
+  border-radius: 0.4rem;
+}
+.steps span { padding-top: 0.2rem; }
+
+/* Sign-up, sign-in, help */
+.single { max-width: 30rem; padding: clamp(1.5rem, 6vw, 4rem) var(--edge); }
+.single.wide { max-width: 46rem; }
+.single h2 { font-size: 1.7rem; }
+.single .chat { margin-top: 1.25rem; }
+
+/* Client page: chat beside the jobs list */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  gap: 2rem;
+  align-items: start;
+  padding: 1.5rem var(--edge) 3rem;
+}
+.pane h2 { margin-bottom: 0.9rem; font-size: 1.3rem; }
+
+.chat { display: grid; gap: 0.75rem; }
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: min(58vh, 34rem);
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--wash);
+  border: 1.5px solid var(--line);
+  border-radius: 0.9rem;
+}
+.log .empty { margin: auto 0; }
+.bubble { max-width: 85%; padding: 0.65rem 0.9rem; border-radius: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.me { align-self: flex-end; color: #fff; background: var(--blue); border-bottom-right-radius: 0.25rem; }
+.bubble.assistant { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 0.25rem; }
+.bubble.note { max-width: none; background: var(--note); border-inline-start: 4px solid var(--yellow); border-radius: 0.4rem; }
+.bubble.typing { color: var(--slate); }
+.composer { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: end; }
+
+.jobs { display: grid; gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.jobs > li { padding-top: 0.7rem; border-top: 3px solid var(--blue); }
+.jobs h3 { font-size: 1.02rem; }
+.meta { margin: 0.2rem 0 0.5rem; font-size: 0.88rem; }
+.offers { margin: 0; padding: 0; list-style: none; }
+.offers li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; font-size: 0.93rem; border-top: 1px solid var(--line); }
+.offers .what { text-align: end; color: var(--slate); }
+.offers .quoted .what, .offers .accepted .what { font-weight: 600; color: var(--ink); }
+
+@media (max-width: 860px) {
+  .work { grid-template-columns: 1fr; }
+  .log { height: 52vh; }
+}
