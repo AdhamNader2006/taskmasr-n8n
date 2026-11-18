@@ -5,7 +5,9 @@ export async function api(path, body) {
   const options =
     body === undefined
       ? {}
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+      : body instanceof FormData
+        ? { method: 'POST', body } // a form with files
+        : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   let response;
   try {
     response = await fetch('/api/' + path, options);
