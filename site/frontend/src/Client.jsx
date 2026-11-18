@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import { t } from './i18n.js';
 import { DRAFT_KEY } from './Landing.jsx';
 import { Chat, Tag } from './ui.jsx';
 
 const TONES = ['blue', 'violet', 'green'];
-const money = (amount) => Number(amount).toLocaleString('en') + ' EGP';
+const money = (amount) => Number(amount).toLocaleString('en') + ' ' + t('EGP');
 
 // The client's page: the intake chat beside the list of jobs and their offers.
 export default function Client() {
@@ -31,7 +32,7 @@ export default function Client() {
     if (reply.brief_saved) {
       out.push({
         from: 'note',
-        text: 'Your brief is with the matched freelancers now. Their offers appear under Your jobs, usually within 2 to 4 hours.',
+        text: t('Your brief is with the matched freelancers now. Their offers appear under Your jobs, usually within 2 to 4 hours.'),
       });
       setBriefSent(true);
       loadJobs();
@@ -77,8 +78,8 @@ function Jobs({ jobs }) {
     <ul className="jobs">
       {jobs.map((job) => (
         <li className="card" key={job.id}>
-          <h3 dir="auto">{job.title || 'Job ' + job.id}</h3>
-          <p className="muted small">{[job.category, job.deadline && 'Deadline: ' + job.deadline].filter(Boolean).join(', ')}</p>
+          <h3 dir="auto">{job.title || t('Job') + ' ' + job.id}</h3>
+          <p className="muted small">{[job.category, job.deadline && t('Deadline') + ': ' + job.deadline].filter(Boolean).join(', ')}</p>
           {job.offers.length === 0 ? (
             <p className="muted small">No freelancer matched this brief. Ask Help to have the team look at it.</p>
           ) : (
@@ -96,8 +97,8 @@ function Jobs({ jobs }) {
                     <span className="price">
                       <strong>{money(offer.price)}</strong>
                       <span className="muted small">
-                        {offer.delivery_days + (offer.delivery_days === 1 ? ' day' : ' days')}
-                        {offer.status === 'accepted' ? ', accepted' : ''}
+                        {offer.delivery_days + ' ' + t(offer.delivery_days === 1 ? 'day' : 'days')}
+                        {offer.status === 'accepted' ? ', ' + t('accepted') : ''}
                       </span>
                     </span>
                   )}
