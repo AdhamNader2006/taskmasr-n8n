@@ -41,7 +41,7 @@ export default function Intro() {
             <span key={i} aria-hidden="true" className={i > 3 ? 'blue' : ''} style={{ '--i': i }}>{letter}</span>
           ))}
         </h1>
-        <p>Describe a job. Get three fixed prices from verified freelancers.</p>
+        <p>Describe a job. Get three offers from verified freelancers.</p>
         <div className="intro-bar" />
       </div>
     </div>
