@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import logo from './logo.svg';
 
 export function Logo({ height = 30 }) {
-  return <img className="logo" src="/logo.svg" alt="TaskMasr" height={height} />;
+  return <img className="logo" src={logo} alt="TaskMasr" height={height} />;
 }
 
 // A small coloured dot with a label: the "colour touches" used for states.
