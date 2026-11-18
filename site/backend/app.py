@@ -278,6 +278,16 @@ def help_chat(body: HelpMessage, request: Request):
     )
 
 
+# ---------- public pages, applications and plans (public.py) ----------
+
+import public  # noqa: E402
+
+app.include_router(public.build(
+    pool, query, n8n, signed_in, DEV_SHOW_CODES,
+    os.getenv("UPLOADS_URL", "http://host.docker.internal:8000").rstrip("/"), os.getenv("PAY_TO", ""),
+))
+
+
 # ---------- the built website ----------
 
 DIST = ROOT / "frontend" / "dist"
